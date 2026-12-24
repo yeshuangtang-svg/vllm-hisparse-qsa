@@ -2,7 +2,7 @@
 
 **One fewer kernel launch per eligible QSA layer.** On Qwen4-35B-A3B with BF16 HiSparse, the opt-in patch reduced paired batch time by **3.84%** and time per output token by **4.91%** across 384 three-way groups. First-token latency barely changed.
 
-[Patch](hisparse-qsa-decode.patch) · [Full results](EVIDENCE.md) · [Reproduction](REPRODUCE.md) · [Per-batch data](results/batches.csv) · [Matched comparisons](results/paired.csv)
+[vLLM Draft PR #77517](https://github.com/vllm-project/vllm/pull/77517) · [Patch](hisparse-qsa-decode.patch) · [Full results](EVIDENCE.md) · [Reproduction](REPRODUCE.md) · [Per-batch data](results/batches.csv) · [Matched comparisons](results/paired.csv)
 
 ## How it works
 
