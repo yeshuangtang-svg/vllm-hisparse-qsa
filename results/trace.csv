@@ -1,0 +1,19 @@
+mode,card,op,calls,sum_us,median_us,per_step_us,example
+Upstream,0,relabel,160,447.451,2.784,27.966,_relabel_qsa_decode_kernel
+Upstream,0,resolve,160,1019.35,6.368,63.709,"void (anonymous namespace)::hisparse_resolve_residency_kernel<0>(int const*, int const*, int const*, int const*, int const*, int*, int*, int*, int*, int*, int*, int*, s"
+Upstream,0,gather,160,373.205,2.304,23.325,"(anonymous namespace)::hisparse_gather_compact_kernel(char const*, char*, int const*, int const*, int const*, long, long, long, long, int, int, int)"
+Upstream,0,graph,672,45996.08,61.745,2874.755,cudaGraphLaunch
+Upstream,0,all kernels,17440,126282.224,4.64,7892.639,_relabel_qsa_decode_kernel
+Upstream,0,resolver host,160,8203.711,43.377,512.732,_C_cache_ops::hisparse_resolve_residency
+Fusion enabled,2,relabel,0,0,0,0.0,
+Fusion enabled,2,resolve,160,1016.643,6.336,63.54,"void (anonymous namespace)::hisparse_resolve_residency_kernel<272, true>(int const*, int const*, int const*, int const*, int const*, int*, int*, int*, int*, int*, int*,"
+Fusion enabled,2,gather,160,334.817,2.048,20.926,"(anonymous namespace)::hisparse_gather_compact_kernel(char const*, char*, int const*, int const*, int const*, long, long, long, long, int, int, int)"
+Fusion enabled,2,graph,672,61256.666,90.436,3828.542,cudaGraphLaunch
+Fusion enabled,2,all kernels,17280,126283.686,4.704,7892.73,"void at::native::unrolled_elementwise_kernel<at::native::CUDAFunctor_add<int>, std::array<char*, 3ul>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalcula"
+Fusion enabled,2,resolver host,160,10679.597,67.496,667.475,_C_cache_ops::hisparse_resolve_residency
+Fusion disabled,3,relabel,160,446.719,2.784,27.92,_relabel_qsa_decode_kernel
+Fusion disabled,3,resolve,160,1003.01,6.256,62.688,"void (anonymous namespace)::hisparse_resolve_residency_kernel<0, false>(int const*, int const*, int const*, int const*, int const*, int*, int*, int*, int*, int*, int*, "
+Fusion disabled,3,gather,160,373.758,2.304,23.36,"(anonymous namespace)::hisparse_gather_compact_kernel(char const*, char*, int const*, int const*, int const*, long, long, long, long, int, int, int)"
+Fusion disabled,3,graph,672,61957.831,90.964,3872.364,cudaGraphLaunch
+Fusion disabled,3,all kernels,17440,126361.487,4.672,7897.593,"void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<bool>, std::array<char*, 1ul>, false>(int, at::native::FillFunctor<bool>, std::array<char*, 1u"
+Fusion disabled,3,resolver host,160,10824.828,67.516,676.552,_C_cache_ops::hisparse_resolve_residency

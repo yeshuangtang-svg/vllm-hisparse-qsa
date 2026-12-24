@@ -1,0 +1,17 @@
+implementation,stage,cat,count,median_us,total_ms,per_step_us
+Upstream HiSparse,_relabel_qsa_decode_kernel,kernel,160,2.528,0.4098,25.6101
+Upstream HiSparse,hisparse_resolve_residency_kernel,kernel,160,6.5285,1.0548,65.9238
+Upstream HiSparse,hisparse_gather_compact_kernel,kernel,160,2.304,0.3734,23.3359
+Upstream HiSparse,hisparse_resolve_residency,cpu_op,160,59.812,9.6245,601.5309
+Upstream HiSparse,hisparse_gather_compact,cpu_op,160,29.7485,4.8391,302.446
+Upstream HiSparse,aten::slice,cpu_op,13680,3.431,53.7817,3361.3583
+Upstream HiSparse,cudaGraphLaunch,cuda_runtime,672,84.986,57.6431,3602.6931
+Upstream HiSparse,all kernels,kernel,17440,4.704,126.8685,7929.2783
+Fused prototype,_relabel_qsa_decode_kernel,kernel,0,,0.0,0.0
+Fused prototype,hisparse_resolve_residency_kernel,kernel,160,6.656,1.0646,66.536
+Fused prototype,hisparse_gather_compact_kernel,kernel,160,2.08,0.3334,20.84
+Fused prototype,hisparse_resolve_residency,cpu_op,160,68.1085,10.9661,685.3834
+Fused prototype,hisparse_gather_compact,cpu_op,160,35.688,5.7597,359.9785
+Fused prototype,aten::slice,cpu_op,11760,3.7945,53.8116,3363.2246
+Fused prototype,cudaGraphLaunch,cuda_runtime,672,86.2485,59.3861,3711.6289
+Fused prototype,all kernels,kernel,17280,4.767,126.6416,7915.1017

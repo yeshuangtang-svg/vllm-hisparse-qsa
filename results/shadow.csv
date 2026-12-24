@@ -1,0 +1,9 @@
+scenario,mtp,shadow_comparisons,miss_counter_delta,other_multi_or_mixed,relabels_including_reference,mismatches
+miss,0,500,20451,270,650,0
+mixed,0,350,0,70,350,0
+mixed,1,0,0,506,418,0
+reuse,0,230,0,10,230,0
+reuse,1,0,0,187,176,0
+single,0,120,0,0,120,0
+single,1,10,0,88,99,0
+stagger,0,1970,130278,270,2100,0

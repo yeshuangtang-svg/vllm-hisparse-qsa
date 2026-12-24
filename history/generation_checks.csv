@@ -1,0 +1,6 @@
+comparison,request_pairs,same_first,same_sequence
+"Upstream vs fused, all",4512,4466,2316
+"Upstream vs fused, four shared workloads",2208,2194,1211
+"Upstream vs upstream, same four workloads",552,544,309
+"Staggered 16K, native selection",64,60,26
+"Staggered 16K, fixed selection",64,64,64

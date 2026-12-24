@@ -1,0 +1,13 @@
+visible,ties,repeats,orders,sets,all_scores_correct,stable_control
+512,False,64,1,1,True,True
+512,True,64,1,1,True,True
+513,False,64,62,1,True,True
+513,True,64,63,3,True,True
+768,False,64,64,1,True,True
+768,True,64,64,5,True,True
+2048,False,64,64,1,True,True
+2048,True,64,64,64,True,True
+4096,False,64,64,1,True,True
+4096,True,64,64,64,True,True
+8192,False,64,64,1,True,True
+8192,True,64,64,54,True,True

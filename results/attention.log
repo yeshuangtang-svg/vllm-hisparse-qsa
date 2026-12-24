@@ -1,0 +1,3 @@
+{"placement": "host", "equal_steps": 12, "fused_steps": 9, "fallback": ["draft", "shared", "full"], "stats": [22550, 2062], "equal_rows": 48}
+{"placement": "mixed", "equal_steps": 12, "fused_steps": 9, "fallback": ["draft", "shared", "full"], "stats": [11925, 1088], "equal_rows": 48}
+{"placement": "device", "equal_steps": 12, "fused_steps": 9, "fallback": ["draft", "shared", "full"], "stats": [0, 0], "equal_rows": 48}

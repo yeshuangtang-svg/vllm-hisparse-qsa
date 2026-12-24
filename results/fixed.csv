@@ -1,0 +1,29 @@
+test,n,tokens,same_tokens,max_logprob_error,ref_tensors,candidate_tensors,matching,finite,shapes,ref_relabel,fused,fallback
+upstream to enabled,255,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+upstream to enabled,256,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+upstream to enabled,257,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+upstream to enabled,258,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+upstream to enabled,2047,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+upstream to enabled,2048,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+upstream to enabled,2049,16,16,0.0,17,17,17,True,"[1, 248320]",160,160,0
+upstream to enabled,2050,16,16,0.0,17,17,17,True,"[1, 248320]",150,150,0
+upstream to enabled,4097,24,24,0.0,26,26,26,True,"[1, 248320]",240,240,0
+upstream to enabled,8195,24,24,0.0,28,28,28,True,"[1, 248320]",230,230,0
+upstream to enabled,16385,24,24,0.0,32,32,32,True,"[1, 248320]",240,240,0
+upstream to enabled,32736,24,24,0.0,39,39,39,True,"[1, 248320]",230,230,0
+disabled to enabled,255,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+disabled to enabled,256,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+disabled to enabled,257,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+disabled to enabled,258,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+disabled to enabled,2047,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+disabled to enabled,2048,16,16,0.0,16,16,16,True,"[1, 248320]",150,150,0
+disabled to enabled,2049,16,16,0.0,17,17,17,True,"[1, 248320]",160,160,0
+disabled to enabled,2050,16,16,0.0,17,17,17,True,"[1, 248320]",150,150,0
+disabled to enabled,4097,24,24,0.0,26,26,26,True,"[1, 248320]",240,240,0
+disabled to enabled,8195,24,24,0.0,28,28,28,True,"[1, 248320]",230,230,0
+disabled to enabled,16385,24,24,0.0,32,32,32,True,"[1, 248320]",240,240,0
+disabled to enabled,32736,24,24,0.0,39,39,39,True,"[1, 248320]",230,230,0
+MTP disabled fusion to enabled fusion,257,16,16,0.0,10,10,10,True,"[1, 248320] [2, 248320]",99,0,99
+MTP disabled fusion to enabled fusion,2049,16,16,0.0,12,12,12,True,"[1, 248320] [2, 248320]",121,10,111
+MTP disabled fusion to enabled fusion,4097,24,24,0.0,18,18,18,True,"[1, 248320] [2, 248320]",176,10,166
+MTP disabled fusion to enabled fusion,8195,24,24,0.0,17,17,17,True,"[1, 248320] [2, 248320]",132,0,132

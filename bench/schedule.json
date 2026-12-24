@@ -1,0 +1,367 @@
+{
+  "cases": {
+    "mono": [
+      [
+        16392
+      ],
+      224,
+      0
+    ],
+    "chat": [
+      [
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512
+      ],
+      96,
+      0.009
+    ],
+    "six": [
+      [
+        9216,
+        9216,
+        9216,
+        9216,
+        9216,
+        9216
+      ],
+      144,
+      0.005
+    ],
+    "four": [
+      [
+        14336,
+        12544,
+        10368,
+        8192
+      ],
+      192,
+      0.004
+    ],
+    "long": [
+      [
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192
+      ],
+      64,
+      0.008
+    ],
+    "mix": [
+      [
+        11776,
+        1024,
+        7776,
+        528,
+        4224,
+        7616,
+        7120,
+        2304
+      ],
+      96,
+      0.019
+    ],
+    "stagger": [
+      [
+        16000,
+        16000,
+        13300,
+        12000,
+        8800,
+        512,
+        1024,
+        640
+      ],
+      112,
+      0.043
+    ],
+    "small": [
+      [
+        96,
+        127,
+        512,
+        768
+      ],
+      144,
+      0.01
+    ]
+  },
+  "blocks": [
+    {
+      "block": "00wm20",
+      "stage": "wm20",
+      "wm": "0.2",
+      "scenes": [
+        "six",
+        "mix",
+        "small",
+        "long",
+        "stagger",
+        "four",
+        "mono",
+        "chat"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Upstream",
+        "2": "Fusion enabled",
+        "3": "Fusion disabled"
+      }
+    },
+    {
+      "block": "01wm20",
+      "stage": "wm20",
+      "wm": "0.2",
+      "scenes": [
+        "small",
+        "six",
+        "four",
+        "long",
+        "chat",
+        "mix",
+        "stagger",
+        "mono"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Fusion enabled",
+        "2": "Fusion disabled",
+        "3": "Upstream"
+      }
+    },
+    {
+      "block": "02wm20",
+      "stage": "wm20",
+      "wm": "0.2",
+      "scenes": [
+        "mono",
+        "mix",
+        "small",
+        "long",
+        "stagger",
+        "four",
+        "six",
+        "chat"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Fusion disabled",
+        "2": "Upstream",
+        "3": "Fusion enabled"
+      }
+    },
+    {
+      "block": "03wm20",
+      "stage": "wm20",
+      "wm": "0.2",
+      "scenes": [
+        "stagger",
+        "six",
+        "long",
+        "small",
+        "mono",
+        "four",
+        "mix",
+        "chat"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Upstream",
+        "2": "Fusion disabled",
+        "3": "Fusion enabled"
+      }
+    },
+    {
+      "block": "04wm20",
+      "stage": "wm20",
+      "wm": "0.2",
+      "scenes": [
+        "chat",
+        "four",
+        "six",
+        "small",
+        "long",
+        "mono",
+        "mix",
+        "stagger"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Fusion disabled",
+        "2": "Fusion enabled",
+        "3": "Upstream"
+      }
+    },
+    {
+      "block": "05wm20",
+      "stage": "wm20",
+      "wm": "0.2",
+      "scenes": [
+        "long",
+        "mono",
+        "six",
+        "chat",
+        "mix",
+        "stagger",
+        "small",
+        "four"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Fusion enabled",
+        "2": "Upstream",
+        "3": "Fusion disabled"
+      }
+    },
+    {
+      "block": "06wm0",
+      "stage": "wm0",
+      "wm": "0",
+      "scenes": [
+        "small",
+        "chat",
+        "mono",
+        "four",
+        "mix",
+        "six",
+        "long",
+        "stagger"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Fusion enabled",
+        "2": "Upstream",
+        "3": "Fusion disabled"
+      }
+    },
+    {
+      "block": "07wm0",
+      "stage": "wm0",
+      "wm": "0",
+      "scenes": [
+        "small",
+        "chat",
+        "mono",
+        "long",
+        "mix",
+        "six",
+        "four",
+        "stagger"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Upstream",
+        "2": "Fusion disabled",
+        "3": "Fusion enabled"
+      }
+    },
+    {
+      "block": "08wm0",
+      "stage": "wm0",
+      "wm": "0",
+      "scenes": [
+        "chat",
+        "mix",
+        "long",
+        "small",
+        "four",
+        "six",
+        "mono",
+        "stagger"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Fusion disabled",
+        "2": "Fusion enabled",
+        "3": "Upstream"
+      }
+    },
+    {
+      "block": "09wm0",
+      "stage": "wm0",
+      "wm": "0",
+      "scenes": [
+        "chat",
+        "four",
+        "mono",
+        "long",
+        "small",
+        "six",
+        "mix",
+        "stagger"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Fusion disabled",
+        "2": "Upstream",
+        "3": "Fusion enabled"
+      }
+    },
+    {
+      "block": "10wm0",
+      "stage": "wm0",
+      "wm": "0",
+      "scenes": [
+        "mono",
+        "four",
+        "six",
+        "small",
+        "stagger",
+        "long",
+        "mix",
+        "chat"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Fusion enabled",
+        "2": "Fusion disabled",
+        "3": "Upstream"
+      }
+    },
+    {
+      "block": "11wm0",
+      "stage": "wm0",
+      "wm": "0",
+      "scenes": [
+        "six",
+        "mix",
+        "four",
+        "mono",
+        "stagger",
+        "small",
+        "long",
+        "chat"
+      ],
+      "reps": 4,
+      "warmups": 2,
+      "placement": {
+        "0": "Upstream",
+        "2": "Fusion enabled",
+        "3": "Fusion disabled"
+      }
+    }
+  ],
+  "order": "023",
+  "baseline": "b279cf7c8569d3ac85256a5d38aac2dae352a472"
+}

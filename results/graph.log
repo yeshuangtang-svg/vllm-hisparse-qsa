@@ -1,0 +1,3 @@
+{"placement": "host", "cuda_graph_replays": 32, "matched_rows": 128, "stats": [48952, 22833]}
+{"placement": "mixed", "cuda_graph_replays": 32, "matched_rows": 128, "stats": [38400, 2451]}
+{"placement": "device", "cuda_graph_replays": 32, "matched_rows": 128, "stats": [0, 0]}

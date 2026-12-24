@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 358" width="1040" height="358" role="img"><title>Fusion removes 160 standalone launches</title>
+<rect x="0" y="0" width="1040" height="358" rx="16" fill="#f6f9fc"/>
+<text x="34" y="45" font-family="DejaVu Sans,Arial,sans-serif" font-size="26" fill="#102941" font-weight="700" text-anchor="start">Fusion removes 160 standalone launches</text>
+<text x="34" y="77" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#446077" font-weight="400" text-anchor="start">16 decode steps   /   10 QSA layers   /   GPU kernel durations in milliseconds</text>
+<text x="34" y="133" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="start">Upstream</text>
+<rect x="232" y="107" width="190.16667500000003" height="36" rx="0" fill="#c05627"/>
+<rect x="422.16667500000005" y="107" width="433.22375" height="36" rx="0" fill="#067967"/>
+<text x="995" y="133" font-family="DejaVu Sans,Arial,sans-serif" font-size="19" fill="#102941" font-weight="700" text-anchor="end">1.467 ms</text>
+<text x="327.0833375" y="131" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="white" font-weight="700" text-anchor="middle">0.447</text>
+<text x="638.77855" y="131" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="white" font-weight="700" text-anchor="middle">1.019</text>
+<text x="34" y="189" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="start">Fusion disabled</text>
+<rect x="232" y="163" width="189.855575" height="36" rx="0" fill="#c05627"/>
+<rect x="421.855575" y="163" width="426.27925" height="36" rx="0" fill="#067967"/>
+<text x="995" y="189" font-family="DejaVu Sans,Arial,sans-serif" font-size="19" fill="#102941" font-weight="700" text-anchor="end">1.450 ms</text>
+<text x="326.9277875" y="187" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="white" font-weight="700" text-anchor="middle">0.447</text>
+<text x="634.9952" y="187" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="white" font-weight="700" text-anchor="middle">1.003</text>
+<text x="34" y="245" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="start">Fusion enabled</text>
+<rect x="232" y="219" width="0.0" height="36" rx="0" fill="#c05627"/>
+<rect x="232.0" y="219" width="432.07327499999997" height="36" rx="0" fill="#067967"/>
+<text x="995" y="245" font-family="DejaVu Sans,Arial,sans-serif" font-size="19" fill="#102941" font-weight="700" text-anchor="end">1.017 ms</text>
+<text x="448.0366375" y="243" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="white" font-weight="700" text-anchor="middle">1.017</text>
+<rect x="34" y="282" width="16" height="16" rx="5" fill="#c05627"/>
+<text x="60" y="296" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#102941" font-weight="400" text-anchor="start">Standalone relabel</text>
+<rect x="270" y="282" width="16" height="16" rx="5" fill="#067967"/>
+<text x="296" y="296" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#102941" font-weight="400" text-anchor="start">Resolver (includes relabel when fused)</text>
+<text x="34" y="333" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#446077" font-weight="400" text-anchor="start">Only these two operations are shown. Total GPU kernel time was essentially unchanged.</text>
+</svg>

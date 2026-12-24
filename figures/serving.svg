@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 552" width="1040" height="552" role="img"><title>Decode savings vary with the workload</title>
+<rect x="0" y="0" width="1040" height="552" rx="16" fill="#f6f9fc"/>
+<text x="34" y="45" font-family="DejaVu Sans,Arial,sans-serif" font-size="26" fill="#102941" font-weight="700" text-anchor="start">Decode savings vary with the workload</text>
+<text x="34" y="78" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#446077" font-weight="400" text-anchor="start">Qwen4-35B-A3B   /   A800 BF16   /   48 matched groups per workload</text>
+<text x="34" y="120" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#446077" font-weight="700" text-anchor="start">Requests × input</text>
+<text x="239" y="120" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#446077" font-weight="700" text-anchor="start">Output</text>
+<text x="368" y="120" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#3059a8" font-weight="700" text-anchor="start">Batch time saved</text>
+<text x="709" y="120" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#067967" font-weight="700" text-anchor="start">Time per token saved</text>
+<text x="34" y="160" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="start">1 × 16,392</text>
+<text x="268" y="160" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="middle">224</text>
+<rect x="368" y="147" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="368" y="147" width="138.48" height="13" rx="2" fill="#3059a8"/>
+<text x="661" y="160" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#3059a8" font-weight="700" text-anchor="end">6.02%</text>
+<rect x="709" y="147" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="709" y="147" width="167.0" height="13" rx="2" fill="#067967"/>
+<text x="1002" y="160" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#067967" font-weight="700" text-anchor="end">7.26%</text>
+<text x="34" y="205" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="start">4 × 8,192–14,336</text>
+<text x="268" y="205" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="middle">192</text>
+<rect x="368" y="192" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="368" y="192" width="134.8" height="13" rx="2" fill="#3059a8"/>
+<text x="661" y="205" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#3059a8" font-weight="700" text-anchor="end">5.86%</text>
+<rect x="709" y="192" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="709" y="192" width="196.37" height="13" rx="2" fill="#067967"/>
+<text x="1002" y="205" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#067967" font-weight="700" text-anchor="end">8.54%</text>
+<text x="34" y="250" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="start">8 × 528–11,776</text>
+<text x="268" y="250" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="middle">96</text>
+<rect x="368" y="237" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="368" y="237" width="105.16" height="13" rx="2" fill="#3059a8"/>
+<text x="661" y="250" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#3059a8" font-weight="700" text-anchor="end">4.57%</text>
+<rect x="709" y="237" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="709" y="237" width="121.46" height="13" rx="2" fill="#067967"/>
+<text x="1002" y="250" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#067967" font-weight="700" text-anchor="end">5.28%</text>
+<text x="34" y="295" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="start">4 × 96–768</text>
+<text x="268" y="295" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="middle">144</text>
+<rect x="368" y="282" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="368" y="282" width="96.39" height="13" rx="2" fill="#3059a8"/>
+<text x="661" y="295" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#3059a8" font-weight="700" text-anchor="end">4.19%</text>
+<rect x="709" y="282" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="709" y="282" width="103.39" height="13" rx="2" fill="#067967"/>
+<text x="1002" y="295" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#067967" font-weight="700" text-anchor="end">4.50%</text>
+<text x="34" y="340" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="start">8 × staggered</text>
+<text x="268" y="340" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="middle">112</text>
+<rect x="368" y="327" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="368" y="327" width="95.29" height="13" rx="2" fill="#3059a8"/>
+<text x="661" y="340" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#3059a8" font-weight="700" text-anchor="end">4.14%</text>
+<rect x="709" y="327" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="709" y="327" width="162.13" height="13" rx="2" fill="#067967"/>
+<text x="1002" y="340" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#067967" font-weight="700" text-anchor="end">7.05%</text>
+<text x="34" y="385" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="start">8 × 512</text>
+<text x="268" y="385" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="middle">96</text>
+<rect x="368" y="372" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="368" y="372" width="76.68" height="13" rx="2" fill="#3059a8"/>
+<text x="661" y="385" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#3059a8" font-weight="700" text-anchor="end">3.33%</text>
+<rect x="709" y="372" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="709" y="372" width="88.16" height="13" rx="2" fill="#067967"/>
+<text x="1002" y="385" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#067967" font-weight="700" text-anchor="end">3.83%</text>
+<text x="34" y="430" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="start">6 × 9,216</text>
+<text x="268" y="430" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="middle">144</text>
+<rect x="368" y="417" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="368" y="417" width="50.67" height="13" rx="2" fill="#3059a8"/>
+<text x="661" y="430" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#3059a8" font-weight="700" text-anchor="end">2.20%</text>
+<rect x="709" y="417" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="709" y="417" width="67.5" height="13" rx="2" fill="#067967"/>
+<text x="1002" y="430" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#067967" font-weight="700" text-anchor="end">2.94%</text>
+<text x="34" y="475" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="start">8 × 8,192</text>
+<text x="268" y="475" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#102941" font-weight="400" text-anchor="middle">64</text>
+<rect x="368" y="462" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="368" y="462" width="6.58" height="13" rx="2" fill="#3059a8"/>
+<text x="661" y="475" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#3059a8" font-weight="700" text-anchor="end">0.29%</text>
+<rect x="709" y="462" width="210" height="13" rx="5" fill="#dfe8f1"/>
+<rect x="698.93" y="462" width="10.07" height="13" rx="2" fill="#a94018"/>
+<text x="1002" y="475" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#a94018" font-weight="700" text-anchor="end">-0.44%</text>
+<text x="34" y="527" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#446077" font-weight="400" text-anchor="start">Both scales start at zero. Negative values indicate a slowdown. Output is per request.</text>
+</svg>

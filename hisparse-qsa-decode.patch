@@ -1,0 +1,698 @@
+diff --git a/.buildkite/test_areas/models_basic.yaml b/.buildkite/test_areas/models_basic.yaml
+index e85c565e..a91f9257 100644
+--- a/.buildkite/test_areas/models_basic.yaml
++++ b/.buildkite/test_areas/models_basic.yaml
+@@ -610,6 +610,7 @@ steps:
+       tests/models/qwen4_exp/test_hc_ops.py
+       tests/models/qwen4_exp/test_qsa_prepare.py
+       tests/models/qwen4_exp/test_qsa_reference.py
++      tests/models/qwen4_exp/test_hisparse_fused_resolve.py
+     - pytest -v -s tests/models/qwen4_exp/test_ple.py
+   mirror:
+     amd:
+diff --git a/csrc/hisparse_kernels.cu b/csrc/hisparse_kernels.cu
+index 69494c04..de816a9f 100644
+--- a/csrc/hisparse_kernels.cu
++++ b/csrc/hisparse_kernels.cu
+@@ -348,7 +348,7 @@ __device__ __forceinline__ void write_entry_index(
+ //   s_lru_out[hot_size]      int16, compacted slots: [hits fwd | evict bwd]
+ // Valid global ids must be unique within each row. A nonzero kBlockSize fixes
+ // every block size at compile time.
+-template <int kBlockSize>
++template <int kBlockSize, bool kQsa = false>
+ __global__ __launch_bounds__(1024) void hisparse_resolve_residency_kernel(
+     const int32_t* __restrict__ hot_block_table,   // [max_rows, hot_blocks]
+     const int32_t* __restrict__ global_indices,    // global or request-relative
+@@ -377,7 +377,11 @@ __global__ __launch_bounds__(1024) void hisparse_resolve_residency_kernel(
+     const int32_t device_num_reqs, const int32_t device_num_blocks,
+     const int32_t device_block_size_arg, const int64_t input_row_stride,
+     const int64_t attention_row_stride, const int64_t valid_count_stride,
+-    const int32_t* __restrict__ num_valid_rows) {  // [1] or nullptr
++    const int32_t* __restrict__ num_valid_rows,
++    const int64_t* __restrict__ positions, const int32_t* __restrict__ seq_lens,
++    int32_t* __restrict__ virtual_blocks,
++    int64_t* __restrict__ virtual_positions,
++    int32_t* __restrict__ virtual_seq_lens) {
+   const int32_t hot_block_size =
+       kBlockSize > 0 ? kBlockSize : hot_block_size_arg;
+   const int32_t host_block_size =
+@@ -393,16 +397,27 @@ __global__ __launch_bounds__(1024) void hisparse_resolve_residency_kernel(
+   const unsigned int lanes_before = ((unsigned int)1 << lane_id) - 1;
+   const int first_row = blockIdx.x;
+ 
+-  // Issued before the request lookups resolve so that an all-device step
+-  // pays few dependent memory round trips.
++  // A query selects complete four-token blocks plus its open causal tail.
++  // Produce the virtual pager inputs in the same CTA that reads the top-k.
++  auto unit = [&](const int row, const int col) -> int32_t {
++    if constexpr (kQsa) {
++      const int n = max(0, static_cast<int>(positions[row]) + 1);
++      if (col == top_k - 1) return n % 4 ? n / 4 : -1;
++      if (col >= n / 4) return -1;
++    }
++    return global_indices[static_cast<int64_t>(row) * input_row_stride + col];
++  };
+   int32_t first_topk[kPrefetchedTopK];
+ #pragma unroll
+   for (int k = 0; k < kPrefetchedTopK; ++k) {
+     const int i = tid + k * blockDim.x;
+-    first_topk[k] = i < top_k ? global_indices[static_cast<int64_t>(first_row) *
+-                                                   input_row_stride +
+-                                               i]
+-                              : -1;
++    first_topk[k] = i < top_k ? unit(first_row, i) : -1;
++    if constexpr (kQsa) {
++      if (i < top_k - 1) {
++        virtual_blocks[static_cast<int64_t>(first_row) * (top_k - 1) + i] =
++            first_topk[k] >= 0 ? i : -1;
++      }
++    }
+   }
+   // FULL CUDA-graph padding rows past num_valid_rows belong to no request.
+   const int valid_rows = num_valid_rows != nullptr
+@@ -414,6 +429,19 @@ __global__ __launch_bounds__(1024) void hisparse_resolve_residency_kernel(
+     return row < valid_rows ? request : -1;
+   };
+   const int request_row = request_of(first_row);
++  if constexpr (kQsa) {
++    if (tid == 0) {
++      const int n = max(0, static_cast<int>(positions[first_row]) + 1);
++      const int base = (top_k - 1) * 4;
++      const int seq =
++          request_row >= 0 && request_row < static_cast<int>(gridDim.x)
++              ? seq_lens[request_row]
++              : 0;
++      virtual_positions[first_row] = n ? base + n % 4 - 1 : -1;
++      virtual_seq_lens[first_row] =
++          base + (n % 4 ? min(4, max(0, seq - (n / 4) * 4)) : 0);
++    }
++  }
+   const int state_row =
+       request_state_indices != nullptr && request_row >= 0 &&
+               request_row < request_state_count
+@@ -495,7 +523,9 @@ __global__ __launch_bounds__(1024) void hisparse_resolve_residency_kernel(
+         device_block_table, host_rows, host_bt_stride, host_num_reqs,
+         host_num_blocks, host_block_size, device_bt_stride, device_num_reqs,
+         device_num_blocks, device_block_size, device_row);
+-    if (device_row >= 0 || g >= 0) atomicAdd(&s_row_valid[row - first_row], 1);
++    if ((!kQsa || valid_counts != nullptr) && (device_row >= 0 || g >= 0)) {
++      atomicAdd(&s_row_valid[row - first_row], 1);
++    }
+     if (device_row >= 0) {
+       store_hot_index(row_out, row_attention, i, device_row, hot_block_size,
+                       attention_block_stride);
+@@ -512,22 +542,16 @@ __global__ __launch_bounds__(1024) void hisparse_resolve_residency_kernel(
+   for (int k = 0; k < kPrefetchedTopK; ++k) {
+     const int position = tid + k * blockDim.x;
+     if (position < num_positions) {
+-      resolve_position(position,
+-                       position < top_k
+-                           ? first_topk[k]
+-                           : global_indices[static_cast<int64_t>(
+-                                                first_row + position / top_k) *
+-                                                input_row_stride +
+-                                            position % top_k]);
++      resolve_position(
++          position, position < top_k
++                        ? first_topk[k]
++                        : unit(first_row + position / top_k, position % top_k));
+     }
+   }
+   for (int position = tid + kPrefetchedTopK * blockDim.x;
+        position < num_positions; position += blockDim.x) {
+-    resolve_position(
+-        position,
+-        global_indices[static_cast<int64_t>(first_row + position / top_k) *
+-                           input_row_stride +
+-                       position % top_k]);
++    resolve_position(position,
++                     unit(first_row + position / top_k, position % top_k));
+   }
+   __syncthreads();
+   for (int row = first_row + tid; row < end_row; row += blockDim.x) {
+@@ -1061,7 +1085,12 @@ void hisparse_resolve_residency(
+     std::optional<torch::stable::Tensor> const& swap_counts,
+     std::optional<torch::stable::Tensor> const& device_block_table,
+     int64_t device_block_size,
+-    std::optional<torch::stable::Tensor> const& num_valid_rows) {
++    std::optional<torch::stable::Tensor> const& num_valid_rows,
++    std::optional<torch::stable::Tensor> const& qsa_positions,
++    std::optional<torch::stable::Tensor> const& qsa_seq_lens,
++    std::optional<torch::stable::Tensor> const& virtual_blocks,
++    std::optional<torch::stable::Tensor> const& virtual_positions,
++    std::optional<torch::stable::Tensor> const& virtual_seq_lens) {
+   STD_TORCH_CHECK(host_cache.device().is_cpu(),
+                   "host_cache must be CPU memory");
+   STD_TORCH_CHECK(hot_cache.is_cuda(), "hot_cache must be on CUDA");
+@@ -1088,8 +1117,39 @@ void hisparse_resolve_residency(
+   const int64_t num_rows = global_indices.size(0);
+   STD_TORCH_CHECK(num_rows >= 0 && num_rows <= INT32_MAX,
+                   "num_rows must fit the CUDA grid");
++  const bool qsa = qsa_positions.has_value();
++  STD_TORCH_CHECK(qsa == qsa_seq_lens.has_value() &&
++                      qsa == virtual_blocks.has_value() &&
++                      qsa == virtual_positions.has_value() &&
++                      qsa == virtual_seq_lens.has_value(),
++                  "QSA must supply all relabel tensors together");
++  const int64_t resolved_width = global_indices.size(1) + int(qsa);
++  if (qsa) {
++    using S = torch::headeronly::ScalarType;
++    const auto check = [&](const torch::stable::Tensor& t, S dtype, int64_t n) {
++      STD_TORCH_CHECK(
++          t.is_cuda() && t.is_contiguous() &&
++              t.get_device_index() == global_indices.get_device_index() &&
++              t.numel() >= n && t.scalar_type() == dtype,
++          "invalid QSA relabel buffer");
++    };
++    STD_TORCH_CHECK(resolved_width == 513 && request_ids &&
++                        request_state_indices &&
++                        request_state_indices->numel() >= num_rows,
++                    "QSA requires 512 complete blocks and one request per row");
++    STD_TORCH_CHECK(
++        virtual_blocks->dim() == 2 && virtual_blocks->size(1) == 512 &&
++            qsa_positions->dim() == 1 && qsa_seq_lens->dim() == 1 &&
++            virtual_positions->dim() == 1 && virtual_seq_lens->dim() == 1,
++        "invalid QSA relabel shapes");
++    check(*qsa_positions, S::Long, num_rows);
++    check(*qsa_seq_lens, S::Int, num_rows);
++    check(*virtual_blocks, S::Int, num_rows * 512);
++    check(*virtual_positions, S::Long, num_rows);
++    check(*virtual_seq_lens, S::Int, num_rows);
++  }
+   STD_TORCH_CHECK(hot_indices.size(0) == num_rows &&
+-                      hot_indices.size(1) == global_indices.size(1) &&
++                      hot_indices.size(1) == resolved_width &&
+                       hot_indices.is_contiguous(),
+                   "hot_indices must have one contiguous row per launch row");
+   STD_TORCH_CHECK(
+@@ -1110,7 +1170,7 @@ void hisparse_resolve_residency(
+   const int64_t hot_rows = hot_cache.size(0) * hot_block_size;
+   const int64_t host_rows = check_2d_rows(host_cache, "host_cache", row_bytes);
+   const auto launch_rows = static_cast<int32_t>(num_rows);
+-  const auto top_k = static_cast<int32_t>(global_indices.size(1));
++  const auto top_k = static_cast<int32_t>(resolved_width);
+   const auto hot_size = static_cast<int32_t>(lru_slots.size(1));
+   STD_TORCH_CHECK(hot_size >= top_k, "hot buffer size must be >= top_k");
+   STD_TORCH_CHECK(hot_size <= 32768, "hot buffer size must fit int16 slots");
+@@ -1217,11 +1277,10 @@ void hisparse_resolve_residency(
+             counts.scalar_type() == torch::headeronly::ScalarType::Int &&
+             globals.dim() == 2 && hots.dim() == 2 &&
+             globals.size(0) == launch_rows &&
+-            globals.size(1) == global_indices.size(1) &&
+-            hots.size(0) == launch_rows &&
+-            hots.size(1) == global_indices.size(1) &&
+-            counts.numel() >= launch_rows && globals.is_contiguous() &&
+-            hots.is_contiguous() && counts.is_contiguous(),
++            globals.size(1) == resolved_width && hots.size(0) == launch_rows &&
++            hots.size(1) == resolved_width && counts.numel() >= launch_rows &&
++            globals.is_contiguous() && hots.is_contiguous() &&
++            counts.is_contiguous(),
+         "compact swaps must be contiguous int32 matching indices");
+     swap_host_physical_rows_ptr = globals.mutable_data_ptr<int32_t>();
+     swap_device_physical_rows_ptr = hots.mutable_data_ptr<int32_t>();
+@@ -1263,7 +1322,7 @@ void hisparse_resolve_residency(
+         indices.is_cuda() &&
+             indices.scalar_type() == torch::headeronly::ScalarType::Int &&
+             indices.dim() == 2 && indices.size(0) == launch_rows &&
+-            indices.stride(1) == 1 && indices.size(1) == global_indices.size(1),
++            indices.stride(1) == 1 && indices.size(1) == resolved_width,
+         "attention_indices must be row-major int32 matching global_indices");
+     STD_TORCH_CHECK(attention_block_stride >= hot_block_size,
+                     "attention block stride must cover one hot block");
+@@ -1322,9 +1381,16 @@ void hisparse_resolve_residency(
+   auto kernel = fixed_block_size
+                     ? hisparse_resolve_residency_kernel<kFixedBlockSize>
+                     : hisparse_resolve_residency_kernel<0>;
++  const bool aligned_qsa = qsa && hot_block_size == 272 &&
++                           host_block_size == 272 && device_block_size == 272;
++  if (qsa) {
++    kernel = aligned_qsa ? hisparse_resolve_residency_kernel<272, true>
++                         : hisparse_resolve_residency_kernel<0, true>;
++  }
+   if (smem_bytes > 48 * 1024) {
+-    static std::vector<size_t> configured_smem_bytes[2];
+-    std::vector<size_t>& configured = configured_smem_bytes[fixed_block_size];
++    static std::vector<size_t> configured_smem_bytes[4];
++    const int variant = qsa ? (2 + int(aligned_qsa)) : int(fixed_block_size);
++    std::vector<size_t>& configured = configured_smem_bytes[variant];
+     const size_t device_index = hot_cache.get_device_index();
+     if (configured.size() <= device_index) {
+       configured.resize(device_index + 1, 0);
+@@ -1339,7 +1405,7 @@ void hisparse_resolve_residency(
+       configured[device_index] = smem_bytes;
+     }
+   }
+-  kernel<<<launch_rows, kBlockSize, smem_bytes, stream>>>(
++  kernel<<<launch_rows, qsa ? 512 : kBlockSize, smem_bytes, stream>>>(
+       hot_block_table.const_data_ptr<int32_t>(),
+       global_indices.const_data_ptr<int32_t>(), request_ids_ptr,
+       host_block_table_ptr, device_block_table_ptr, valid_counts_ptr,
+@@ -1353,7 +1419,12 @@ void hisparse_resolve_residency(
+       host_num_blocks, static_cast<int32_t>(host_block_size), device_bt_stride,
+       device_num_reqs, device_num_blocks,
+       static_cast<int32_t>(device_block_size), global_indices.stride(0),
+-      attention_row_stride, valid_count_stride, num_valid_rows_ptr);
++      attention_row_stride, valid_count_stride, num_valid_rows_ptr,
++      qsa ? qsa_positions->const_data_ptr<int64_t>() : nullptr,
++      qsa ? qsa_seq_lens->const_data_ptr<int32_t>() : nullptr,
++      qsa ? virtual_blocks->mutable_data_ptr<int32_t>() : nullptr,
++      qsa ? virtual_positions->mutable_data_ptr<int64_t>() : nullptr,
++      qsa ? virtual_seq_lens->mutable_data_ptr<int32_t>() : nullptr);
+   const cudaError_t launch_error = cudaGetLastError();
+   STD_TORCH_CHECK(launch_error == cudaSuccess,
+                   "HiSparse residency kernel launch failed: ",
+diff --git a/csrc/ops.h b/csrc/ops.h
+index 47743e2f..864d963d 100644
+--- a/csrc/ops.h
++++ b/csrc/ops.h
+@@ -839,7 +839,12 @@ void hisparse_resolve_residency(
+     std::optional<torch::stable::Tensor> const& swap_counts,
+     std::optional<torch::stable::Tensor> const& device_block_table,
+     int64_t device_block_size,
+-    std::optional<torch::stable::Tensor> const& num_valid_rows);
++    std::optional<torch::stable::Tensor> const& num_valid_rows,
++    std::optional<torch::stable::Tensor> const& qsa_positions,
++    std::optional<torch::stable::Tensor> const& qsa_seq_lens,
++    std::optional<torch::stable::Tensor> const& virtual_blocks,
++    std::optional<torch::stable::Tensor> const& virtual_positions,
++    std::optional<torch::stable::Tensor> const& virtual_seq_lens);
+ 
+ void hisparse_invalidate_written_slots(
+     torch::stable::Tensor const& device_global_indices_ptrs,
+diff --git a/csrc/torch_bindings.cpp b/csrc/torch_bindings.cpp
+index b289118e..86babb97 100644
+--- a/csrc/torch_bindings.cpp
++++ b/csrc/torch_bindings.cpp
+@@ -1163,7 +1163,12 @@ STABLE_TORCH_LIBRARY_FRAGMENT(_C_cache_ops, ops) {
+       "                 Tensor(f!)? swap_counts=None,"
+       "                 Tensor? device_block_table=None,"
+       "                 int device_block_size=0,"
+-      "                 Tensor? num_valid_rows=None) -> ()");
++      "                 Tensor? num_valid_rows=None,"
++      "                 Tensor? qsa_positions=None,"
++      "                 Tensor? qsa_seq_lens=None,"
++      "                 Tensor(g!)? virtual_blocks=None,"
++      "                 Tensor(h!)? virtual_positions=None,"
++      "                 Tensor(i!)? virtual_seq_lens=None) -> ()");
+ 
+   ops.def(
+       "hisparse_invalidate_written_slots(Tensor device_global_indices_ptrs,"
+diff --git a/docs/design/hisparse.md b/docs/design/hisparse.md
+index a1aff292..f87ce180 100644
+--- a/docs/design/hisparse.md
++++ b/docs/design/hisparse.md
+@@ -406,6 +406,16 @@ leaves `supports_shared_host_pool` off until HIP orders copies behind them.
+ | `HiSparseCacheHandle` | plain attention component | device view and fused cache resolution |
+ | `HiSparseTransferCommand` | dataclass | opaque scheduler-to-worker work |
+ 
++## Optional QSA decode fusion
++
++Set `VLLM_QSA_FUSE_RESOLVE=1` before starting a worker to try fused
++relabeling and residency resolution for NVIDIA Qwen4Exp BF16 decode.
++It requires 512 selected blocks of four tokens, one token per request,
++and a single consumer. Mixed batches, shared index groups, speculative
++multi-row decode, full CUDA graphs and quantized KV use the existing path.
++The default is off. Both paths consume the same upstream Top-K selector,
++whose output order can vary between runs.
++
+ ## Performance invariants
+ 
+ - Device hits bypass hot-LRU lookup and host copies inside the fused resolver.
+diff --git a/tests/models/qwen4_exp/test_hisparse_fused_resolve.py b/tests/models/qwen4_exp/test_hisparse_fused_resolve.py
+new file mode 100644
+index 00000000..d07d3cfc
+--- /dev/null
++++ b/tests/models/qwen4_exp/test_hisparse_fused_resolve.py
+@@ -0,0 +1,149 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""Decode relabel equivalence including the unsealed 4-token block."""
++
++import pytest
++import torch
++
++from vllm.models.qwen4_exp.nvidia.qsa_hisparse import (
++    QSADecodeRows,
++    relabel_qsa_decode_rows,
++)
++
++
++@pytest.mark.parametrize("page", [64, 272])
++@pytest.mark.parametrize("placement", ["gpu", "cpu", "mixed"])
++@pytest.mark.parametrize("start", [1, 2047, 2048, 2049, 2052, 8191, 32761])
++@pytest.mark.parametrize("shuffled", [True, False])
++def test_qsa_residency(page: int, placement: str, start: int, shuffled: bool):
++    if not torch.cuda.is_available() or torch.version.hip:
++        pytest.skip("CUDA required")
++    n = 4
++    device = torch.device("cuda")
++    spec = dict(device=device, dtype=torch.int32)
++    op = torch.ops._C_cache_ops.hisparse_resolve_residency
++    rows = (32768 // 4 + page - 1) // page
++    size = ((513 + page - 1) // page) * page
++    width = 16
++    host = torch.arange((1 + n * rows) * page * width, dtype=torch.float32)
++    host = host.reshape(-1, width).pin_memory()
++    host_bt = torch.arange(1, n * rows + 1, **spec).view(n, rows)
++    dev_bt = host_bt.clone()
++    if placement == "cpu":
++        dev_bt.zero_()
++    elif placement == "mixed":
++        dev_bt[:, ::2] = 0
++    reserved = n * rows + 1
++    hot_bt = torch.arange(reserved, reserved + n * (size // page), **spec)
++    hot_bt = hot_bt.reshape(n, -1)
++    req = torch.arange(n, **spec)
++    valid = torch.tensor([n], **spec)
++    g = torch.Generator().manual_seed(17)
++    reference = trial = None
++    for step in range(3):
++        lens = (torch.arange(start, start + n, **spec) + step).clamp(max=32768)
++        # Token-to-request and request-to-slot maps are independent. Rotate
++        # tokens between steps, keeping slots stable across the LRU updates.
++        slot_map = req.roll(2) if shuffled else req
++        order = req.roll(1 + step) if shuffled else req
++        pos = lens[order.long()].long() - 1
++        top = torch.full((n, 516), -1, **spec)[:, :512]
++        for i, length in enumerate((pos + 1).tolist()):
++            selection = torch.randperm(length // 4, generator=g)[:512]
++            top[i, : len(selection)] = selection.to(device)
++        # Contaminate masked columns for short prompts.
++        top.masked_fill_(top < 0, 17)
++
++        def resolve(
++            fused,
++            state,
++            top=top,
++            pos=pos,
++            lens=lens,
++            order=order,
++            slot_map=slot_map,
++            step=step,
++        ):
++            virtual = QSADecodeRows.empty(n, 512, device)
++            hot = torch.full((n, 513), -1, **spec)
++            attention = hot.clone()
++            if state is None:
++                dgi = torch.full((n, size), -1, **spec)
++                lru = torch.arange(size, device=device, dtype=torch.int16)
++                lru = lru.repeat(n, 1)
++                cache = torch.zeros(
++                    (reserved + n * (size // page), page, width),
++                    device=device,
++                    dtype=torch.float32,
++                )
++            else:
++                dgi, lru, cache = state[:3]
++            swaps = hot.clone(), hot.clone(), torch.zeros(n, **spec)
++            stats = torch.zeros(2, device=device, dtype=torch.uint64)
++            if fused:
++                logical = top
++                extra = (
++                    pos,
++                    lens,
++                    virtual.block_indices,
++                    virtual.positions,
++                    virtual.seq_lens,
++                )
++            else:
++                logical = torch.empty_like(hot)
++                relabel_qsa_decode_rows(top, pos, order, lens, 4, logical, virtual)
++                extra = ()
++            args = (
++                host,
++                cache,
++                hot_bt,
++                logical,
++                hot,
++                dgi,
++                lru,
++                slot_map,
++                size,
++                513,
++                stats,
++                attention,
++                page,
++                order,
++                host_bt,
++                page,
++                None,
++                *swaps,
++                dev_bt,
++                page,
++                valid,
++            )
++            if fused and step == 0 and start == 1:
++                with pytest.raises(RuntimeError, match="all relabel tensors"):
++                    op(*args, pos)
++                with pytest.raises(RuntimeError, match="invalid QSA relabel buffer"):
++                    op(*args, pos.int(), *extra[1:])
++                with pytest.raises(RuntimeError, match="invalid QSA relabel shapes"):
++                    op(*args, pos, lens, virtual.block_indices[:, 1:], *extra[3:])
++            op(*args, *extra)
++            torch.ops._C_cache_ops.hisparse_gather_compact(host, cache, *swaps)
++            return (
++                dgi,
++                lru,
++                cache,
++                attention,
++                hot,
++                virtual.block_indices,
++                virtual.positions,
++                virtual.seq_lens,
++                stats,
++                swaps[-1],
++                *swaps[:2],
++            )
++
++        reference = resolve(False, reference)
++        trial = resolve(True, trial)
++        for i, (a, b) in enumerate(zip(reference, trial)):
++            if i >= 10:
++                # Only the compact prefix of each swap list is initialized.
++                mask = torch.arange(513, device=device) < reference[9][:, None]
++                a, b = a[mask], b[mask]
++            assert torch.equal(a, b), (step, i)
+diff --git a/vllm/envs.py b/vllm/envs.py
+index 23e07303..50d01fbc 100644
+--- a/vllm/envs.py
++++ b/vllm/envs.py
+@@ -200,6 +200,7 @@ if TYPE_CHECKING:
+     VLLM_DP_SIZE: int = 1
+     VLLM_USE_STANDALONE_COMPILE: bool = True
+     VLLM_CUDAGRAPH_WARMUP_ONCE_PER_REGIME: bool = False
++    VLLM_QSA_FUSE_RESOLVE: bool = False
+     VLLM_USE_BREAKABLE_CUDAGRAPH: bool = False
+     VLLM_DP_MASTER_IP: str = "127.0.0.1"
+     VLLM_DP_MASTER_PORT: int = 0
+@@ -805,6 +806,10 @@ environment_variables: dict[str, Callable[[], Any]] = {
+     "VLLM_CUDAGRAPH_WARMUP_ONCE_PER_REGIME": lambda: (
+         os.environ.get("VLLM_CUDAGRAPH_WARMUP_ONCE_PER_REGIME", "0") == "1"
+     ),
++    # Fuse Qwen4 BF16 single-step decode relabel and HiSparse residency.
++    "VLLM_QSA_FUSE_RESOLVE": lambda: (
++        os.environ.get("VLLM_QSA_FUSE_RESOLVE", "0") == "1"
++    ),
+     # Experimental: breakable cudagraph does not rely on torch.compile
+     "VLLM_USE_BREAKABLE_CUDAGRAPH": lambda: (
+         os.environ.get("VLLM_USE_BREAKABLE_CUDAGRAPH", "0") == "1"
+diff --git a/vllm/models/qwen4_exp/nvidia/qsa_hisparse.py b/vllm/models/qwen4_exp/nvidia/qsa_hisparse.py
+index f10ff83e..ed084f1b 100644
+--- a/vllm/models/qwen4_exp/nvidia/qsa_hisparse.py
++++ b/vllm/models/qwen4_exp/nvidia/qsa_hisparse.py
+@@ -16,7 +16,9 @@ from typing import TYPE_CHECKING, cast
+ 
+ import torch
+ 
+-from vllm.config import VllmConfig
++from vllm import envs
++from vllm.config import CUDAGraphMode, VllmConfig
++from vllm.forward_context import get_forward_context, is_forward_context_available
+ from vllm.platforms import current_platform
+ from vllm.triton_utils import tl, triton
+ from vllm.v1.attention.backend import CommonAttentionMetadata, max_decode_query_len
+@@ -374,6 +376,9 @@ def _cap_kv_len(
+     return metadata
+ 
+ 
++_FUSED = envs.VLLM_QSA_FUSE_RESOLVE
++
++
+ def run_hisparse_qsa_attention(
+     impl: "Qwen4ExpQSAImpl",
+     group: HiSparseMLAIndexGroup,
+@@ -403,29 +408,81 @@ def run_hisparse_qsa_attention(
+         return
+     compress_ratio = layer.indexer.compress_ratio
+     if num_decode_tokens:
+-        decode = rows[:num_decode_tokens]
+         logical_units = group.logical_topk_indices[:num_decode_tokens]
+         assert metadata.seq_lens is not None
+         decode_rows = metadata.decode_rows
+-        relabel_qsa_decode_rows(
+-            decode.block_indices,
+-            decode.positions,
+-            decode.token_to_req,
+-            metadata.seq_lens,
+-            compress_ratio,
+-            logical_units,
+-            decode_rows,
+-        )
+-        group.set_logical_topk_ready(0)
+-        assert num_decode_tokens <= runtime.max_swap_rows
+-        assert cache.host_block_table is not None
+-        hot_units = cache.resolve_residency(
+-            metadata.req_id_per_token,
+-            cache.host_block_table,
+-            logical_units,
+-            block_size=metadata.block_size,
+-            num_valid_rows=metadata.query_start_loc[-1:],
++        fused_decode = (
++            _FUSED
++            and num_tokens == num_decode_tokens == metadata.num_reqs
++            and compress_ratio == runtime.rows_per_unit == 4
++            and rows.block_indices.shape[1] == 512
++            and runtime.is_group_leader
++            and not runtime.index_group.followers
++            and not cache.forward.microbatch
++            and not cache.forward.dummy_batch
++            and not cache.draft_layer
++            and not cache.forward.token_offset
++            and not cache.forward.request_offset
++            and rows.query.dtype == torch.bfloat16
++            and impl.kv_cache_dtype in ("auto", "bfloat16", "bf16")
++            and not impl.is_nvfp4
++            and cache.block_table is not None
++            and cache.host_block_table is not None
++            and cache.view is not None
++            and runtime.request_state_indices is not None
++            and runtime.residency_hot.block_size == metadata.block_size // 4
++            and cache.view.block_size == metadata.block_size
++            and rows.positions.dtype == torch.int64
++            and rows.positions.is_contiguous()
++            and metadata.seq_lens.is_contiguous()
++            and metadata.num_decodes == num_tokens
++            and metadata.req_id_per_token.is_contiguous()
++            and rows.block_indices.shape[0] == num_tokens
++            and metadata.seq_lens.numel() >= num_tokens
++            and num_tokens == metadata.num_actual_tokens
++            and num_tokens <= runtime.max_swap_rows
++            and is_forward_context_available()
++            and get_forward_context().cudagraph_runtime_mode != CUDAGraphMode.FULL
+         )
++        if fused_decode:
++            decode = rows
++            assert cache.host_block_table is not None
++            hot_units = runtime.resolve_residency(
++                device_handle=cache,
++                req_id_per_token=metadata.req_id_per_token,
++                block_table=cache.host_block_table,
++                logical_topk_indices=rows.block_indices,
++                block_size=metadata.block_size,
++                num_valid_rows=metadata.query_start_loc[-1:],
++                qsa_relabel=(
++                    rows.positions,
++                    metadata.seq_lens,
++                    decode_rows.block_indices,
++                    decode_rows.positions,
++                    decode_rows.seq_lens,
++                ),
++            )
++        else:
++            decode = rows[:num_decode_tokens]
++            relabel_qsa_decode_rows(
++                decode.block_indices,
++                decode.positions,
++                decode.token_to_req,
++                metadata.seq_lens,
++                compress_ratio,
++                logical_units,
++                decode_rows,
++            )
++            group.set_logical_topk_ready(0)
++            assert num_decode_tokens <= runtime.max_swap_rows
++            assert cache.host_block_table is not None
++            hot_units = cache.resolve_residency(
++                metadata.req_id_per_token,
++                cache.host_block_table,
++                logical_units,
++                block_size=metadata.block_size,
++                num_valid_rows=metadata.query_start_loc[-1:],
++            )
+         assert isinstance(hot_units, torch.Tensor)
+         impl.attend_paged(
+             layer,
+@@ -438,7 +495,11 @@ def run_hisparse_qsa_attention(
+                 decode.output_gate,
+             ),
+             hisparse_decode_paged_cache(layer)[0],
+-            replace(
++            # BF16 split-K only requires the decode length and the explicit
++            # block table. Preserve the normal paged attention entry point.
++            metadata
++            if fused_decode
++            else replace(
+                 metadata,
+                 block_table=hot_units,
+                 seq_lens=decode_rows.seq_lens[:num_decode_tokens],
+@@ -448,6 +509,7 @@ def run_hisparse_qsa_attention(
+                 nvfp4_primts=metadata.decode_nvfp4_primts,
+             ),
+             use_prefill_config=False,
++            block_table=hot_units if fused_decode else None,
+         )
+     if num_decode_tokens == num_tokens:
+         return
+diff --git a/vllm/v1/hisparse/runtime.py b/vllm/v1/hisparse/runtime.py
+index 30d37f0d..c7063a12 100644
+--- a/vllm/v1/hisparse/runtime.py
++++ b/vllm/v1/hisparse/runtime.py
+@@ -1016,6 +1016,7 @@ class HiSparseRuntime:
+         first_request: int = 0,
+         attention_indices_out: torch.Tensor | None = None,
+         valid_counts_out: torch.Tensor | None = None,
++        qsa_relabel: tuple[torch.Tensor, ...] = (),
+     ) -> None:
+         """Resolve logical top-k positions and compact rows requiring swaps.
+ 
+@@ -1076,6 +1077,7 @@ class HiSparseRuntime:
+             if device_handle is not None and device_handle.view is not None
+             else 0,
+             num_valid_rows,
++            *qsa_relabel,
+         )
+ 
+     def _swap_rows(self, shared_rows: slice) -> None:
+@@ -1162,6 +1164,7 @@ class HiSparseRuntime:
+         return_valid_counts: bool = False,
+         attention_indices_out: torch.Tensor | None = None,
+         valid_counts_out: torch.Tensor | None = None,
++        qsa_relabel: tuple[torch.Tensor, ...] = (),
+     ) -> HiSparseTopKResult:
+         """Resolve once per group and ensure this layer's rows are available."""
+         num_tokens = logical_topk_indices.shape[0]
+@@ -1174,6 +1177,24 @@ class HiSparseRuntime:
+             == group.leader.residency_hot.attention_block_stride
+         )
+ 
++        if qsa_relabel:
++            # A single consumer can resolve and gather on its compute stream.
++            # No logical buffer or readiness event is shared with another layer.
++            assert self.is_group_leader and not group.followers
++            assert not return_valid_counts and attention_indices_out is None
++            self._launch_residency_kernel(
++                device_handle=device_handle,
++                req_id_per_token=req_id_per_token,
++                num_valid_rows=num_valid_rows,
++                block_table=block_table,
++                topk_indices=logical_topk_indices,
++                block_size=block_size,
++                shared_rows=shared_rows,
++                qsa_relabel=qsa_relabel,
++            )
++            self._swap_rows(shared_rows)
++            return group.shared_topk.physical_topk_indices[shared_rows]
++
+         if self.is_group_leader:
+             self._resolve_and_stage_group(
+                 device_handle=device_handle,

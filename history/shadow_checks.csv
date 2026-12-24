@@ -1,0 +1,9 @@
+stage,scenario,calls,mismatches,miss_counter_delta
+Watermark repeat,miss,500,0,19304
+Same-engine validation,edge,570,0,3469
+Same-engine validation,rare,570,0,54736
+Same-engine validation,single,90,0,0
+Same-engine validation,mixed,270,0,0
+Same-engine validation,miss,350,0,30890
+Long context repeat,stagger,1970,0,162162
+Long context repeat,stagger,1970,0,161349
